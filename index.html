@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dino Quest">
 <meta name="theme-color" content="#1d2b22">
-<link rel="apple-touch-icon" href="level1.png">
+<link rel="apple-touch-icon" href="assets/dino/level1.png">
 <title>Dino Quest</title>
 <style>
   :root{
@@ -37,9 +37,9 @@
   /* Hero */
   .hero{position:relative;text-align:center;padding:10px 16px 18px;overflow:hidden;
     background:radial-gradient(circle at 50% 38%,#3b5a3f 0,#24362b 62%);}
-  .hero img{width:210px;height:210px;object-fit:contain;display:block;margin:-6px auto -4px;
+  .hero>img{width:210px;height:210px;object-fit:contain;display:block;margin:-6px auto -4px;
     filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:bob 3.2s ease-in-out infinite}
-  .hero.sad img{filter:grayscale(.35) drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:none;transform:rotate(-3deg)}
+  .hero.sad>img{filter:grayscale(.35) drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:none;transform:rotate(-3deg)}
   @keyframes bob{50%{transform:translateY(-6px)}}
   .lvl{display:inline-block;background:var(--gold);color:#2a2008;font-weight:900;border-radius:999px;padding:4px 12px;font-size:13px}
   .title{font-size:22px;font-weight:900;margin:8px 0 2px}
@@ -122,12 +122,17 @@
   @keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
   @keyframes fade{from{opacity:0}}
 
-  .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:24px}
-  .gate.on{display:flex}
-  .gate .box{width:100%;max-width:380px;text-align:center}
-  .gate img{width:150px;height:150px;object-fit:contain}
-  .gate .err{color:var(--bad);min-height:20px;font-size:14px;margin:10px 0 0}
-  .linkbtn{color:var(--muted);text-decoration:underline;font-size:14px;margin-top:14px;padding:8px}
+  /* Münzen */
+  .coins{display:flex;justify-content:space-between;gap:4px;margin-top:16px}
+  .coin{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;font-size:12px;font-weight:700}
+  .coin .img{position:relative;width:54px;height:54px}
+  .coin img{width:54px;height:54px;object-fit:contain;display:block;filter:drop-shadow(0 4px 5px rgba(0,0,0,.4))}
+  .coin .lv{position:absolute;right:-5px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;border-radius:99px;background:var(--bg);border:2px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+  .elhead{display:flex;align-items:center;gap:16px}
+  .elhead img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg2);color:var(--muted);margin-left:6px}
+  input[type=range]{padding:0;height:34px;accent-color:var(--gold)}
   .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-120px);background:var(--text);color:var(--bg);
     font-weight:800;padding:10px 16px;border-radius:99px;z-index:40;transition:transform .3s;white-space:nowrap}
   .toast.on{transform:translate(-50%,0)}
@@ -139,12 +144,13 @@
   <!-- HEUTE -->
   <section class="view on" id="v-today">
     <div class="card hero" id="hero">
-      <img id="heroImg" src="level1.png" alt="Dino">
+      <img id="heroImg" src="assets/dino/level1.png" alt="Dino">
       <span class="lvl" id="heroLvl">Level 1</span>
       <div class="title" id="heroTitle">Wanderer</div>
       <div class="bar"><div id="heroBar" style="width:0"></div></div>
       <div class="small muted" id="heroPts">0 Punkte</div>
       <div class="save-name" id="heroSave"></div>
+      <div class="coins" id="coins"></div>
     </div>
 
     <div class="datenav">
@@ -203,12 +209,6 @@
     <div class="card" id="editList"></div>
     <div style="height:10px"></div>
     <button class="btn" id="addHabit">+ Neue Gewohnheit</button>
-    <h2>Konto &amp; Sync</h2>
-    <div class="card">
-      <div id="syncStatus" class="small">Verbinde …</div>
-      <div style="height:12px"></div>
-      <button class="btn ghost" id="accBtn">Anmelden</button>
-    </div>
     <h2>Daten</h2>
     <div class="card">
       <div class="row">
@@ -233,19 +233,30 @@
   <div class="sheet">
     <div class="row" style="justify-content:space-between"><b id="edTitle" style="font-size:18px">Gewohnheit</b><button id="edClose" style="font-size:22px">✕</button></div>
     <label>Art</label>
-    <div class="seg" id="edType"><button data-t="good" class="on">👍 Gut (+)</button><button data-t="bad">👎 Schlecht (−)</button></div>
+    <div class="seg" id="edType"><button data-t="good" class="on">👍 Gut</button><button data-t="bad">👎 Schlecht (sauber bleiben)</button></div>
     <div class="row">
       <div style="width:76px"><label for="edEmoji">Symbol</label><input id="edEmoji" maxlength="4" style="text-align:center;font-size:20px"></div>
       <div style="flex:1"><label for="edName">Name</label><input id="edName" placeholder="z. B. Wasser trinken"></div>
     </div>
     <div class="row">
-      <div style="flex:1"><label for="edPts">Punkte</label><input id="edPts" type="number" min="1" max="100" inputmode="numeric"></div>
+      <div style="flex:1"><label for="edPts">Punkte pro Tag: <b id="edPtsVal" style="color:var(--text)">3</b></label><input id="edPts" type="range" min="1" max="5" step="1"></div>
       <div style="width:90px"><label for="edColor">Farbe</label><input id="edColor" type="color"></div>
     </div>
+    <label for="edEl">Element</label>
+    <select id="edEl"></select>
+    <p class="small muted" style="margin:8px 2px 0">Punkte gelten rückwirkend für alle bisherigen Haken. Bei schlechten Gewohnheiten gibt jeder saubere Tag diese Punkte.</p>
     <div style="height:18px"></div>
     <button class="btn" id="edSave">Speichern</button>
     <div style="height:8px"></div>
     <button class="btn danger" id="edDelete">Löschen</button>
+  </div>
+</div>
+
+<!-- Element-Ansicht -->
+<div class="overlay" id="elview">
+  <div class="sheet">
+    <div class="row" style="justify-content:flex-end"><button id="elClose" style="font-size:22px" aria-label="Schließen">✕</button></div>
+    <div id="elBody"></div>
   </div>
 </div>
 
@@ -256,43 +267,57 @@
   <p class="muted">Tippen zum Weiterspielen</p>
 </div>
 <div class="toast" id="toast"></div>
-<div class="gate" id="gate">
-  <div class="box">
-    <img src="level1.png" alt="">
-    <div class="title">Dino Quest</div>
-    <p class="muted small">Melde dich mit deinem Jurassic-Wood-Konto an. Dann werden deine Daten sicher gespeichert.</p>
-    <label for="gEmail" style="text-align:left">E-Mail</label>
-    <input id="gEmail" type="email" autocomplete="username" inputmode="email">
-    <label for="gPass" style="text-align:left">Passwort</label>
-    <input id="gPass" type="password" autocomplete="current-password">
-    <p class="err" id="gErr" role="alert"></p>
-    <button class="btn" id="gBtn">Anmelden</button>
-    <button class="linkbtn" id="gSkip">Erst mal ohne Anmeldung (nur dieses Gerät)</button>
-  </div>
-</div>
 
 <script>
 /* ---------- Konfiguration ---------- */
-const LEVELS = [
+const LEVELS = [ // Gesamtlevel = Dino-Stufe (Platzhalter-Schwellen)
   {min:0,    name:'Wanderer'},
-  {min:60,   name:'Knappe'},
-  {min:180,  name:'Krieger'},
-  {min:360,  name:'Ritter'},
-  {min:600,  name:'Held'},
-  {min:900,  name:'Legende'},
+  {min:20,   name:'Knappe'},
+  {min:60,   name:'Krieger'},
+  {min:120,  name:'Ritter'},
+  {min:200,  name:'Held'},
+  {min:300,  name:'Legende'},
 ];
+const ELEMENTS = [
+  {id:'luft',   name:'Luft',   color:'#8fd3e8'},
+  {id:'wasser', name:'Wasser', color:'#5b9cf0'},
+  {id:'kraft',  name:'Kraft',  color:'#e5483f'},
+  {id:'mind',   name:'Mind',   color:'#c35ad6'},
+  {id:'licht',  name:'Licht',  color:'#f2c14e'},
+];
+const EL_MIN = [0,10,30,60,100,150,220,300,400]; // Punkte ab Element-Level 1..9 (Platzhalter)
+const elById = id => ELEMENTS.find(e => e.id === id) || ELEMENTS[3];
+const tierOf = lv => lv >= 7 ? 2 : lv >= 4 ? 1 : 0;           // Bronze 1-3, Silber 4-6, Gold 7+
+const coinSrc = (id, lv) => `assets/coins/${id}-${['bronze','silber','gold'][tierOf(lv)]}.png`;
+const elLevelFor = p => { let i = 0; EL_MIN.forEach((m,k) => { if(p >= m) i = k; }); return i + 1; };
 const KEY = 'dinoQuest.v1';
-const DEFAULT_HABITS = [
-  {id:'wasser',     name:'Viel Wasser trinken', emoji:'💧', type:'good', points:5,  color:'#6ec6f0'},
-  {id:'tabletten',  name:'Tabletten nehmen',    emoji:'💊', type:'good', points:3,  color:'#c79cf2'},
-  {id:'spazieren',  name:'Spazieren gehen',     emoji:'🚶', type:'good', points:8,  color:'#9bd47a'},
-  {id:'sport',      name:'Sport',               emoji:'🏋️', type:'good', points:15, color:'#f2a65a'},
-  {id:'meditation', name:'Meditation',          emoji:'🧘', type:'good', points:10, color:'#f2d16b'},
-  {id:'atmen',      name:'Atemübung',           emoji:'🌬️', type:'good', points:5,  color:'#8fe3cf'},
-  {id:'doomscroll', name:'Doomscrolling',       emoji:'📱', type:'bad',  points:10, color:'#e4604e'},
-  {id:'porno',      name:'Pornografie',         emoji:'🔞', type:'bad',  points:15, color:'#e4604e'},
-  {id:'masturb',    name:'Masturbation',        emoji:'✋', type:'bad',  points:10, color:'#e4604e'},
+const DEFAULT_HABITS = [ // Punkte 1–5 pro Tag, änderbar im Tab „Habits“
+  {id:'spazieren',  name:'Spazieren gehen',     emoji:'🚶', type:'good', points:3, el:'luft',   color:'#9bd47a'},
+  {id:'atmen',      name:'Atemübung',           emoji:'🌬️', type:'good', points:2, el:'luft',   color:'#8fe3cf'},
+  {id:'wasser',     name:'Viel Wasser trinken', emoji:'💧', type:'good', points:2, el:'wasser', color:'#6ec6f0'},
+  {id:'schwimmen',  name:'Schwimmen',           emoji:'🏊', type:'good', points:4, el:'wasser', color:'#5b9cf0'},
+  {id:'sport',      name:'Sport',               emoji:'🏋️', type:'good', points:3, el:'kraft',  color:'#f2a65a'},
+  {id:'schritte',   name:'Schritte-Ziel',       emoji:'👟', type:'good', points:2, el:'kraft',  color:'#f0954a'},
+  {id:'studio',     name:'Fitnessstudio',       emoji:'💪', type:'good', points:4, el:'kraft',  color:'#e5483f'},
+  {id:'meditation', name:'Meditation',          emoji:'🧘', type:'good', points:3, el:'mind',   color:'#f2d16b'},
+  {id:'doomscroll', name:'Doomscrolling',       emoji:'📱', type:'bad',  points:2, el:'mind',   color:'#e4604e'},
+  {id:'porno',      name:'Pornografie',         emoji:'🔞', type:'bad',  points:3, el:'mind',   color:'#e4604e'},
+  {id:'masturb',    name:'Masturbation',        emoji:'✋', type:'bad',  points:2, el:'mind',   color:'#e4604e'},
+  {id:'tabletten',  name:'Tabletten nehmen',    emoji:'💊', type:'good', points:2, el:'licht',  color:'#c79cf2'},
+  {id:'vorsorge',   name:'Vorsorgetermin',      emoji:'🩺', type:'good', points:5, el:'licht',  color:'#f2c14e'},
 ];
+// Migration der alten Daten (vor Elementen): Zuordnung und Punkte auf Skala 1–5
+const OLD_DEF = {wasser:5,tabletten:3,spazieren:8,sport:15,meditation:10,atmen:5,doomscroll:10,porno:15,masturb:10};
+function migrate(s){
+  if(s.v >= 2) return s;
+  s.habits.forEach(h => {
+    const d = DEFAULT_HABITS.find(x => x.id === h.id);
+    if(!h.el) h.el = d ? d.el : 'mind';
+    h.points = (d && OLD_DEF[h.id] === h.points) ? d.points : Math.min(5, Math.max(1, Math.round(h.points / 3)));
+  });
+  s.v = 2; s.elLevels = s.elLevels || {};
+  return s;
+}
 
 /* ---------- Datum ---------- */
 const pad = n => String(n).padStart(2,'0');
@@ -305,31 +330,40 @@ const fmtShort = s => parse(s).toLocaleDateString('de-DE',{day:'2-digit',month:'
 
 /* ---------- State ---------- */
 function load(){
-  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.habits) return s; }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.habits) return migrate(s); }catch(e){}
   const t = today();
-  return { habits: DEFAULT_HABITS, log:{}, save:{name:'Erster Spielstand', start:t, end:addDays(t,180)}, hall:[], lastLevel:1 };
+  return { v:2, habits: JSON.parse(JSON.stringify(DEFAULT_HABITS)), log:{}, save:{name:'Erster Spielstand', start:t, end:addDays(t,180)}, hall:[], lastLevel:1, elLevels:{} };
 }
 let S = load();
-function persistLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function persist(){ persistLocal(); if(window.Cloud) Cloud.pushState(); }
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 let curDay = today();
 let heatHabit = null, heatWeeks = 26;
 
 /* ---------- Punkte ---------- */
 const habitById = id => S.habits.find(h => h.id === id);
-function dayPoints(date){
-  const e = S.log[date] || {}; let p = 0;
-  for(const id in e){ const h = habitById(id); if(h && e[id]) p += h.type==='good' ? h.points : -h.points; }
-  return p;
+// Nur positive Punkte: erledigte gute Gewohnheiten zählen; bei schlechten zählt jeder saubere Tag (bis gestern).
+function dayElPoints(date, from){
+  const e = S.log[date] || {}, r = {}; ELEMENTS.forEach(x => r[x.id] = 0);
+  S.habits.forEach(h => {
+    const done = !!e[h.id], el = elById(h.el).id;
+    if(h.type === 'good'){ if(done) r[el] += h.points; }
+    else if(!done && date < today() && date >= from) r[el] += h.points;
+  });
+  return r;
 }
-function savePoints(save = S.save){
-  if(!save) return 0;
+const sumVals = o => Object.values(o).reduce((a,b) => a + b, 0);
+function dayPoints(date){ return sumVals(dayElPoints(date, S.save ? S.save.start : date)); }
+function savePointsEl(save = S.save){
+  const r = {}; ELEMENTS.forEach(x => r[x.id] = 0);
+  if(!save) return r;
   const end = save.end < today() ? save.end : today();
-  let p = 0;
-  for(const d in S.log) if(d >= save.start && d <= end) p += dayPoints(d);
-  return p;
+  for(let d = save.start; d <= end; d = addDays(d,1)){
+    const p = dayElPoints(d, save.start); for(const k in r) r[k] += p[k];
+  }
+  return r;
 }
+function savePoints(save = S.save){ return sumVals(savePointsEl(save)); }
 function levelFor(p){ let i = 0; LEVELS.forEach((l,k) => { if(p >= l.min) i = k; }); return i; }
 function streak(h){ // Tage am Stück ohne Rückfall (für schlechte) bzw. erledigt (für gute)
   let d = today(), n = 0;
@@ -347,16 +381,52 @@ function streak(h){ // Tage am Stück ohne Rückfall (für schlechte) bzw. erled
 const $ = id => document.getElementById(id);
 function renderHero(){
   const p = savePoints(), i = levelFor(Math.max(0,p)), L = LEVELS[i], N = LEVELS[i+1];
-  $('heroImg').src = `level${i+1}.png`;
+  $('heroImg').src = `assets/dino/level${i+1}.png`;
   $('heroLvl').textContent = `Level ${i+1}`;
   $('heroTitle').textContent = L.name;
   $('heroBar').style.width = N ? `${Math.min(100, (Math.max(0,p)-L.min)/(N.min-L.min)*100)}%` : '100%';
   $('heroPts').textContent = N ? `${p} Punkte · noch ${N.min - Math.max(0,p)} bis ${N.name}` : `${p} Punkte · Höchste Stufe erreicht!`;
   $('heroSave').textContent = S.save ? `${S.save.name} · bis ${fmtShort(S.save.end)}` : 'Kein Spielstand aktiv';
-  $('hero').classList.toggle('sad', dayPoints(today()) < 0);
+  $('hero').classList.toggle('sad', S.habits.some(h => h.type==='bad' && (S.log[today()]||{})[h.id]));
+  renderCoins();
   if(i+1 > (S.lastLevel||1)) showLevelUp(i);
   S.lastLevel = i+1; persist();
 }
+function elState(id, pts = savePointsEl()){
+  const p = pts[id], lv = elLevelFor(p), min = EL_MIN[lv-1], nx = EL_MIN[lv];
+  return {p, lv, min, nx, pct: nx ? (p-min)/(nx-min)*100 : 100};
+}
+function renderCoins(){
+  const pts = savePointsEl(); S.elLevels = S.elLevels || {};
+  $('coins').innerHTML = '';
+  ELEMENTS.forEach(e => {
+    const st = elState(e.id, pts), b = document.createElement('button');
+    b.className = 'coin'; b.setAttribute('aria-label', `${e.name}, Level ${st.lv}`);
+    b.innerHTML = `<span class="img"><img src="${coinSrc(e.id, st.lv)}" alt=""><span class="lv">${st.lv}</span></span>${e.name}`;
+    b.onclick = () => openElement(e.id);
+    $('coins').appendChild(b);
+    const was = S.elLevels[e.id];
+    if(was && st.lv > was) toast(`${e.name} ist jetzt Level ${st.lv} 🎉`);
+    S.elLevels[e.id] = st.lv;
+  });
+}
+let elOpen = null;
+function openElement(id){ elOpen = id; renderElement(); $('elview').classList.add('on'); }
+function renderElement(){
+  const e = elById(elOpen), st = elState(e.id), hs = S.habits.filter(h => elById(h.el).id === e.id);
+  $('elBody').innerHTML = `
+    <div class="elhead"><img src="${coinSrc(e.id, st.lv)}" alt="">
+      <div style="flex:1"><div style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Element</div>
+        <div style="font-size:26px;font-weight:900;color:${e.color}">${e.name}</div>
+        <div style="font-weight:800">Level ${st.lv}</div></div></div>
+    <div class="bar"><div style="width:${st.pct}%"></div></div>
+    <div class="small muted">${st.nx ? `${st.p} / ${st.nx} Punkte bis Level ${st.lv+1}` : `${st.p} Punkte · Höchstes Level erreicht!`}</div>
+    <h2 style="margin-top:18px">Gewohnheiten</h2><div id="elHabits"></div>`;
+  hs.forEach(h => $('elHabits').appendChild(habitRow(h)));
+  if(!hs.length) $('elHabits').innerHTML = '<p class="muted small">Noch keine Gewohnheit in diesem Element. Im Tab „Habits“ kannst du eine zuordnen.</p>';
+}
+$('elClose').onclick = () => { elOpen = null; $('elview').classList.remove('on'); };
+$('elview').onclick = e => { if(e.target === $('elview')) $('elClose').onclick(); };
 function habitRow(h){
   const on = !!(S.log[curDay]||{})[h.id];
   const b = document.createElement('button');
@@ -366,7 +436,7 @@ function habitRow(h){
                              : (st ? `🔥 ${st} ${st===1?'Tag':'Tage'} am Stück` : '');
   b.innerHTML = `<span class="ic" style="box-shadow:inset 0 0 0 2px ${h.color}55">${h.emoji}</span>
     <span class="nm">${esc(h.name)}${sub?`<span class="sub">${sub}</span>`:''}</span>
-    <span class="pts">${h.type==='good'?'+':'−'}${h.points}</span>
+    <span class="pts">+${h.points}</span>
     <span class="chk">${on ? (h.type==='good'?'✓':'✗') : ''}</span>`;
   b.onclick = () => toggle(h.id);
   return b;
@@ -382,13 +452,14 @@ function renderToday(){
   if(!g.children.length) g.innerHTML = '<p class="muted small">Noch keine angelegt.</p>';
   if(!b.children.length) b.innerHTML = '<p class="muted small">Noch keine angelegt.</p>';
   renderHero();
+  if(elOpen) renderElement();
 }
 function toggle(id, force){
   const e = S.log[curDay] = S.log[curDay] || {};
   const val = force !== undefined ? force : !e[id];
   if(val) e[id] = true; else delete e[id];
   if(!Object.keys(e).length) delete S.log[curDay];
-  persist(); if(window.Cloud) Cloud.pushDay(curDay); renderToday();
+  persist(); renderToday();
   if(navigator.vibrate) navigator.vibrate(15);
 }
 
@@ -446,7 +517,7 @@ function renderSave(){
     const t = today(), totalDays = (parse(S.save.end)-parse(S.save.start))/864e5 + 1;
     const passed = Math.max(0, Math.min(totalDays, (parse(t)-parse(S.save.start))/864e5 + 1));
     $('saveCard').innerHTML = `
-      <div class="row"><img src="level${i+1}.png" style="width:72px;height:72px;object-fit:contain">
+      <div class="row"><img src="assets/dino/level${i+1}.png" style="width:72px;height:72px;object-fit:contain">
         <div><b style="font-size:18px">${esc(S.save.name)}</b>
         <div class="small muted">${fmtShort(S.save.start)} – ${fmtShort(S.save.end)}</div>
         <div class="small">Level ${i+1} · ${LEVELS[i].name} · ${p} Punkte</div></div></div>
@@ -464,9 +535,9 @@ function renderSave(){
     $('saveCard').innerHTML = '<p class="muted" style="margin:0">Kein aktiver Spielstand. Leg unten einen neuen an!</p>';
   }
   $('levels').innerHTML = LEVELS.map((l,k) =>
-    `<div class="${k===i?'cur':''} ${k>i?'locked':''}"><img src="level${k+1}.png" alt="">${k+1}. ${l.name}<br>${l.min} P.</div>`).join('');
+    `<div class="${k===i?'cur':''} ${k>i?'locked':''}"><img src="assets/dino/level${k+1}.png" alt="">${k+1}. ${l.name}<br>${l.min} P.</div>`).join('');
   $('hall').innerHTML = S.hall.length ? S.hall.map(s =>
-    `<div class="edit"><img src="level${s.level}.png" style="width:44px;height:44px;object-fit:contain">
+    `<div class="edit"><img src="assets/dino/level${s.level}.png" style="width:44px;height:44px;object-fit:contain">
       <div style="flex:1"><b>${esc(s.name)}</b><div class="small muted">${fmtShort(s.start)} – ${fmtShort(s.end)}</div></div>
       <div class="small"><b>${s.points}</b> P.</div></div>`).join('')
     : '<p class="muted small" style="margin:0">Hier landen abgeschlossene Spielstände.</p>';
@@ -487,8 +558,8 @@ function renderHabits(){
   S.habits.forEach(h => {
     const r = document.createElement('button'); r.className = 'edit'; r.style.width='100%'; r.style.textAlign='left';
     r.innerHTML = `<span style="font-size:22px">${h.emoji}</span><span style="flex:1;font-weight:700">${esc(h.name)}</span>
-      <span class="dot" style="background:${h.color}"></span>
-      <b style="color:${h.type==='good'?'var(--good)':'var(--bad)'}">${h.type==='good'?'+':'−'}${h.points}</b>`;
+      <span class="tag">${elById(h.el).name}</span><span class="dot" style="background:${h.color}"></span>
+      <b style="color:${h.type==='good'?'var(--good)':'var(--bad)'}">+${h.points}</b>`;
     r.onclick = () => openEditor(h);
     $('editList').appendChild(r);
   });
@@ -499,16 +570,19 @@ function openEditor(h){
   edId = h ? h.id : null;
   $('edTitle').textContent = h ? 'Gewohnheit bearbeiten' : 'Neue Gewohnheit';
   $('edName').value = h ? h.name : ''; $('edEmoji').value = h ? h.emoji : '⭐';
-  $('edPts').value = h ? h.points : 5; $('edColor').value = h ? h.color : '#7ccf6b';
+  $('edPts').value = h ? Math.min(5, h.points) : 3; $('edPtsVal').textContent = $('edPts').value;
+  $('edColor').value = h ? h.color : '#7ccf6b'; $('edEl').value = h ? elById(h.el).id : 'mind';
   setType(h ? h.type : 'good'); $('edDelete').style.display = h ? '' : 'none';
   $('editor').classList.add('on');
 }
+$('edEl').innerHTML = ELEMENTS.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+$('edPts').oninput = () => $('edPtsVal').textContent = $('edPts').value;
 $('edType').onclick = e => { if(e.target.dataset.t) setType(e.target.dataset.t); };
 $('edClose').onclick = () => $('editor').classList.remove('on');
 $('addHabit').onclick = () => openEditor(null);
 $('edSave').onclick = () => {
   const name = $('edName').value.trim(); if(!name){ toast('Bitte einen Namen eingeben'); return; }
-  const data = {name, emoji:$('edEmoji').value.trim()||'⭐', type:edType, points:Math.max(1,Math.abs(parseInt($('edPts').value)||1)), color:$('edColor').value};
+  const data = {name, emoji:$('edEmoji').value.trim()||'⭐', type:edType, points:Math.min(5,Math.max(1,parseInt($('edPts').value)||1)), el:$('edEl').value, color:$('edColor').value};
   if(edId) Object.assign(habitById(edId), data);
   else{
     let id = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'habit';
@@ -529,7 +603,7 @@ $('exportBtn').onclick = () => {
 };
 $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
-  try{ const d = JSON.parse(await e.target.files[0].text()); if(!d.habits) throw 0; S = d; persist(); if(window.Cloud) Cloud.uploadAll(); renderAll(); toast('Backup geladen ✓'); }
+  try{ const d = JSON.parse(await e.target.files[0].text()); if(!d.habits) throw 0; S = d; persist(); renderAll(); toast('Backup geladen ✓'); }
   catch(err){ toast('Datei konnte nicht gelesen werden'); }
 };
 
@@ -546,7 +620,7 @@ $('nextDay').onclick = () => { if(curDay < today()){ curDay = addDays(curDay,1);
 $('rangeSeg').onclick = e => { const w = e.target.dataset.w; if(!w) return; heatWeeks = +w;
   [...$('rangeSeg').children].forEach(b => b.classList.toggle('on', b===e.target)); renderHeat(); };
 function showLevelUp(i){
-  $('luImg').src = `level${i+1}.png`; $('luTitle').textContent = `Level ${i+1} · ${LEVELS[i].name}`;
+  $('luImg').src = `assets/dino/level${i+1}.png`; $('luTitle').textContent = `Level ${i+1} · ${LEVELS[i].name}`;
   $('levelup').classList.add('on');
 }
 $('levelup').onclick = () => $('levelup').classList.remove('on');
@@ -559,140 +633,13 @@ function renderAll(){ renderToday(); renderHeat(); renderSave(); renderHabits();
   const q = new URLSearchParams(location.search), id = q.get('check');
   if(id){
     const h = habitById(id);
-    if(h){ curDay = today(); const e = S.log[curDay] = S.log[curDay] || {}; e[id] = true; persist(); window.pendingDay = curDay; toast(`${h.emoji} ${h.name} abgehakt ✓`); }
+    if(h){ curDay = today(); const e = S.log[curDay] = S.log[curDay] || {}; e[id] = true; persist(); toast(`${h.emoji} ${h.name} abgehakt ✓`); }
     else toast('Unbekannte Gewohnheit: ' + id);
     history.replaceState(null, '', location.pathname);
   }
 })();
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ if(curDay > today()) curDay = today(); renderAll(); } });
-/* ---------- Brücke für den Firebase-Teil ---------- */
-window.HA = {
-  get: () => S, set: x => { S = x; persistLocal(); }, renderAll, toast,
-  status(st, email, err){
-    const g = $('gate'), t = $('syncStatus'), b = $('accBtn');
-    g.classList.toggle('on', st === 'login' && !window.skipLogin);
-    $('gErr').textContent = st === 'login' ? (err || '') : '';
-    $('gBtn').disabled = false;
-    t.innerHTML = st === 'in' ? `☁️ Angemeldet als <b>${esc(email)}</b><br><span class="muted">Alles wird automatisch in Firebase gespeichert.</span>`
-      : st === 'loading' ? 'Verbinde mit Firebase …'
-      : st === 'offline' ? `⚠️ Offline: ${esc(err || 'Firebase nicht erreichbar')}. Daten bleiben vorerst nur auf diesem Gerät.`
-      : '⚠️ Nicht angemeldet. Daten liegen nur auf diesem Gerät.';
-    b.textContent = st === 'in' ? 'Abmelden' : 'Anmelden';
-    b.style.display = st === 'loading' ? 'none' : '';
-  }
-};
-$('gBtn').onclick = async () => {
-  const e = $('gEmail').value.trim(), p = $('gPass').value;
-  if(!e || !p){ $('gErr').textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
-  if(!window.Cloud){ $('gErr').textContent = 'Firebase lädt noch, kurz warten …'; return; }
-  $('gBtn').disabled = true; $('gErr').textContent = '';
-  try{ await Cloud.login(e, p); }catch(x){ $('gBtn').disabled = false; $('gErr').textContent = Cloud.msg(x && x.code); }
-};
-$('gPass').onkeydown = ev => { if(ev.key === 'Enter') $('gBtn').click(); };
-$('gSkip').onclick = () => { window.skipLogin = true; $('gate').classList.remove('on'); };
-$('accBtn').onclick = () => {
-  if(window.Cloud && Cloud.user){ if(confirm('Abmelden? Deine Daten bleiben in Firebase gespeichert.')) Cloud.logout(); }
-  else { window.skipLogin = false; $('gate').classList.add('on'); }
-};
-HA.status('loading');
 renderAll();
-</script>
-
-<script type="module">
-/* ---------- Firebase (gleiches Projekt wie die Jurassic Wood App, eigener Bereich "habitAdventure") ---------- */
-const CFG = {apiKey:"AIzaSyCHKFHc-dUoUzUnJ01PkcTkHbA9G4K-nxk",authDomain:"jurassicwoodapp.firebaseapp.com",projectId:"jurassicwoodapp",storageBucket:"jurassicwoodapp.firebasestorage.app",messagingSenderId:"1030398262587",appId:"1:1030398262587:web:f664e7a464962f26e3cb1e"};
-const V = '13.4.0', U = m => `https://www.gstatic.com/firebasejs/${V}/firebase-${m}.js`;
-const MSG = {'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Verbindung. Prüfe dein Internet.','auth/unauthorized-domain':'Diese Adresse ist in Firebase nicht als autorisierte Domain eingetragen.'};
-const msg = c => MSG[c] || 'Anmeldung fehlgeschlagen' + (c ? ` (${c})` : '') + '.';
-const stateOf = S => ({habits:S.habits, save:S.save || null, hall:S.hall || [], lastLevel:S.lastLevel || 1});
-const canon = v => JSON.stringify(v, (k,x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(q => [q, x[q]])) : x);
-
-let A, AU, FS;
-try{ [A, AU, FS] = await Promise.all([import(U('app')), import(U('auth')), import(U('firestore'))]); }
-catch(e){ HA.status('offline', '', 'Firebase konnte nicht geladen werden'); throw e; }
-
-const app = A.initializeApp(CFG, 'habitAdventure'), auth = AU.getAuth(app);
-let db; try{ db = FS.initializeFirestore(app, {experimentalForceLongPolling:true}); }catch(e){ db = FS.getFirestore(app); }
-
-let uid = null, ready = false, lastState = '', unsubs = [], stTimer = null;
-const stateRef = () => FS.doc(db, 'habitAdventure', uid);
-const dayRef = d => FS.doc(db, 'habitAdventure', uid, 'days', d);
-const fail = e => { console.error(e); HA.toast(e && e.code === 'permission-denied' ? 'Keine Berechtigung (Firestore-Regeln)' : 'Speichern fehlgeschlagen'); };
-
-async function writeDays(dates){
-  const S = HA.get();
-  for(let i = 0; i < dates.length; i += 400){
-    const b = FS.writeBatch(db);
-    dates.slice(i, i + 400).forEach(d => b.set(dayRef(d), S.log[d]));
-    await b.commit();
-  }
-}
-
-const Cloud = window.Cloud = {
-  user: null, msg,
-  login: (e, p) => AU.signInWithEmailAndPassword(auth, e, p),
-  logout: async () => { unsubs.forEach(u => u()); unsubs = []; ready = false; await AU.signOut(auth); },
-  pushDay(d){
-    if(!ready) return;
-    const e = HA.get().log[d];
-    (e && Object.keys(e).length ? FS.setDoc(dayRef(d), e) : FS.deleteDoc(dayRef(d))).catch(fail);
-  },
-  pushState(){
-    if(!ready) return;
-    clearTimeout(stTimer);
-    stTimer = setTimeout(() => {
-      const st = stateOf(HA.get()), c = canon(st);
-      if(c === lastState) return;
-      lastState = c; FS.setDoc(stateRef(), JSON.parse(JSON.stringify(st))).catch(fail);
-    }, 400);
-  },
-  async uploadAll(){
-    if(!ready) return;
-    const S = HA.get(); lastState = '';
-    Cloud.pushState(); await writeDays(Object.keys(S.log)).catch(fail);
-  }
-};
-
-AU.onAuthStateChanged(auth, async u => {
-  unsubs.forEach(f => f()); unsubs = []; ready = false;
-  if(!u){ Cloud.user = null; HA.status('login'); return; }
-  Cloud.user = u; uid = u.uid; HA.status('loading');
-  try{
-    const S = HA.get();
-    const [snap, days] = await Promise.all([FS.getDoc(stateRef()), FS.getDocs(FS.collection(db, 'habitAdventure', uid, 'days'))]);
-    const remoteDates = new Set(days.docs.map(d => d.id));
-    if(!snap.exists()){
-      // Erstes Mal: alles von diesem Gerät hochladen
-      const st = stateOf(S); lastState = canon(st);
-      await FS.setDoc(stateRef(), JSON.parse(JSON.stringify(st)));
-      await writeDays(Object.keys(S.log).filter(d => !remoteDates.has(d)));
-      HA.toast('Daten in Firebase gesichert ☁️');
-    } else {
-      // Tage, die nur auf diesem Gerät liegen, ergänzen
-      const missing = Object.keys(S.log).filter(d => !remoteDates.has(d));
-      if(missing.length) await writeDays(missing);
-    }
-    ready = true;
-    unsubs.push(FS.onSnapshot(stateRef(), s => {
-      if(!s.exists()) return;
-      const d = s.data(), c = canon(stateOf(d));
-      if(c === lastState) return;
-      lastState = c;
-      const S = HA.get(); Object.assign(S, {habits:d.habits || [], save:d.save || null, hall:d.hall || [], lastLevel:d.lastLevel || 1});
-      HA.set(S); HA.renderAll();
-    }, fail));
-    unsubs.push(FS.onSnapshot(FS.collection(db, 'habitAdventure', uid, 'days'), s => {
-      const log = {}; s.forEach(d => { const x = d.data(); if(x && Object.keys(x).length) log[d.id] = x; });
-      const S = HA.get(); if(canon(log) === canon(S.log)) return;
-      S.log = log; HA.set(S); HA.renderAll();
-    }, fail));
-    if(window.pendingDay){ Cloud.pushDay(window.pendingDay); window.pendingDay = null; }
-    HA.status('in', u.email);
-  }catch(e){
-    console.error(e);
-    HA.status('offline', '', e && e.code === 'permission-denied' ? 'Keine Berechtigung, bitte Firestore-Regeln ergänzen' : 'Verbindung fehlgeschlagen' + (e && e.code ? ` (${e.code})` : ''));
-  }
-});
 </script>
 </body>
 </html>

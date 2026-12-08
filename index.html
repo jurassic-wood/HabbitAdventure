@@ -133,6 +133,23 @@
   .elhead img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg2);color:var(--muted);margin-left:6px}
   input[type=range]{padding:0;height:34px;accent-color:var(--gold)}
+  /* Skill-Netz */
+  .netbar{display:flex;align-items:center;justify-content:space-between}
+  .netbar .zoom{display:flex;gap:8px}
+  .netbar .zoom button{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px;font-weight:800}
+  .netwrap{overflow:auto;border-radius:18px;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,#2b4233,#16221b 72%);height:calc(100vh - 240px);min-height:360px;-webkit-overflow-scrolling:touch}
+  .netinner{position:relative;width:960px;height:960px;transform-origin:0 0}
+  .netinner svg{position:absolute;left:0;top:0}
+  .netinner .abs{position:absolute;transform:translate(-50%,-50%);text-align:center}
+  .netcoin{width:76px}
+  .netcoin img{width:68px;height:68px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+  .netcoin .lv{position:absolute;right:2px;top:44px;min-width:26px;height:26px;padding:0 4px;border-radius:99px;background:var(--bg);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+  .netcoin .nm{display:block;margin-top:2px;font-size:14px;font-weight:800;background:var(--bg);border-radius:8px;padding:2px 6px}
+  .nethab{width:104px}
+  .nethab .dot2{width:52px;height:52px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:24px;background:var(--card);border:3px solid var(--line)}
+  .nethab.on .dot2{background:#2e4d33}
+  .nethab .t{font-size:12px;font-weight:700;margin-top:4px;line-height:1.2}
+  .nethab .s{font-size:11px;color:var(--muted)}
   .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-120px);background:var(--text);color:var(--bg);
     font-weight:800;padding:10px 16px;border-radius:99px;z-index:40;transition:transform .3s;white-space:nowrap}
   .toast.on{transform:translate(-50%,0)}
@@ -203,6 +220,14 @@
     <div class="card" id="hall"></div>
   </section>
 
+  <!-- SKILL-NETZ -->
+  <section class="view" id="v-net">
+    <div class="netbar"><h2 style="margin:22px 4px 10px">Skill-Netz</h2>
+      <div class="zoom"><button id="zOut" aria-label="Verkleinern">−</button><button id="zIn" aria-label="Vergrößern">+</button></div></div>
+    <div class="netwrap" id="netwrap"><div id="netsize"><div class="netinner" id="netinner"></div></div></div>
+    <p class="small muted">Tippe auf eine Münze oder Gewohnheit, um das Element zu öffnen. Mit + und − zoomst du.</p>
+  </section>
+
   <!-- HABITS -->
   <section class="view" id="v-habits">
     <h2>Gewohnheiten</h2>
@@ -224,6 +249,7 @@
 <nav>
   <button class="on" data-v="today"><span>🦖</span>Heute</button>
   <button data-v="heat"><span>🟩</span>Verlauf</button>
+  <button data-v="net"><span>🕸️</span>Skills</button>
   <button data-v="save"><span>⚔️</span>Spielstand</button>
   <button data-v="habits"><span>⚙️</span>Habits</button>
 </nav>
@@ -607,12 +633,45 @@ $('importFile').onchange = async e => {
   catch(err){ toast('Datei konnte nicht gelesen werden'); }
 };
 
+/* ---------- Skill-Netz ---------- */
+let netZoom = .6;
+function renderNet(center){
+  const C = 480, inner = $('netinner'); if(!inner) return;
+  const pts = savePointsEl(), t = today(), pos = (r,deg) => ({x:C + r*Math.cos(deg*Math.PI/180), y:C + r*Math.sin(deg*Math.PI/180)});
+  const pTot = savePoints(), li = levelFor(Math.max(0,pTot));
+  let svg = '', html = '';
+  html += `<div class="abs" style="left:${C}px;top:${C}px"><img src="level${li+1}.png" alt="" style="width:170px;height:170px;object-fit:contain;display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))">
+    <span class="lvl">Gesamtlevel ${li+1}</span></div>`;
+  ELEMENTS.forEach((e,i) => {
+    const a = -90 + 72*i, m = pos(235,a), st = elState(e.id, pts);
+    svg += `<line x1="${C}" y1="${C}" x2="${m.x}" y2="${m.y}" stroke="${e.color}" stroke-width="4" stroke-opacity=".7"/>`;
+    const hs = S.habits.filter(h => elById(h.el).id === e.id), n = hs.length, step = n < 2 ? 0 : Math.min(20, 60/(n-1));
+    hs.forEach((h,k) => {
+      const q = pos(400, a + (k-(n-1)/2)*step), on = !!(S.log[t]||{})[h.id], sc = streak(h);
+      svg += `<line x1="${m.x}" y1="${m.y}" x2="${q.x}" y2="${q.y}" stroke="${e.color}" stroke-width="3" stroke-dasharray="7 6" stroke-opacity=".6"/>`;
+      html += `<button class="abs nethab${on?' on':''}" data-el="${e.id}" style="left:${q.x}px;top:${q.y}px">
+        <span class="dot2" style="border-color:${e.color}">${h.emoji}</span>
+        <div class="t">${esc(h.name)}</div><div class="s">${h.type==='bad' ? sc+' clean' : (sc ? '🔥 '+sc : '+'+h.points)}</div></button>`;
+    });
+    html += `<button class="abs netcoin" data-el="${e.id}" style="left:${m.x}px;top:${m.y}px" aria-label="${e.name}, Level ${st.lv}">
+      <img src="${coinSrc(e.id, st.lv)}" alt=""><span class="lv">${st.lv}</span><span class="nm" style="color:${e.color}">${e.name}</span></button>`;
+  });
+  inner.innerHTML = `<svg width="960" height="960" aria-hidden="true">${svg}</svg>` + html;
+  inner.style.transform = `scale(${netZoom})`;
+  $('netsize').style.width = $('netsize').style.height = (960*netZoom) + 'px';
+  inner.querySelectorAll('[data-el]').forEach(b => b.onclick = () => openElement(b.dataset.el));
+  if(center){ const w = $('netwrap'); w.scrollLeft = (960*netZoom - w.clientWidth)/2; w.scrollTop = (960*netZoom - w.clientHeight)/2; }
+}
+$('zIn').onclick = () => { netZoom = Math.min(1.4, +(netZoom+.2).toFixed(1)); renderNet(true); };
+$('zOut').onclick = () => { netZoom = Math.max(.4, +(netZoom-.2).toFixed(1)); renderNet(true); };
+
 /* ---------- Navigation & Kleinkram ---------- */
 function go(v){
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-'+v));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   window.scrollTo(0,0);
   if(v === 'heat') renderHeat();
+  if(v === 'net') renderNet(true);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 $('prevDay').onclick = () => { curDay = addDays(curDay,-1); renderToday(); };
@@ -626,7 +685,7 @@ function showLevelUp(i){
 $('levelup').onclick = () => $('levelup').classList.remove('on');
 let tt; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function renderAll(){ renderToday(); renderHeat(); renderSave(); renderHabits(); }
+function renderAll(){ renderToday(); renderHeat(); renderSave(); renderHabits(); renderNet(); }
 
 /* ---------- Abhaken per Link, z. B. für Widget/Kurzbefehl: ?check=wasser ---------- */
 (function(){

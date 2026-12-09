@@ -38,7 +38,7 @@
   .hero{position:relative;text-align:center;padding:10px 16px 18px;overflow:hidden;
     background:radial-gradient(circle at 50% 38%,#3b5a3f 0,#24362b 62%);}
   #heroImg{width:250px;height:250px;object-fit:contain;display:block;margin:0 auto;position:absolute;left:50%;bottom:0;margin-left:-125px;
-    filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:bob 3.2s ease-in-out infinite}
+    filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));}
   .hero.sad #heroImg{filter:grayscale(.35) drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:none;transform:rotate(-3deg)}
   @keyframes bob{50%{transform:translateY(-6px)}}
   .lvl{display:inline-block;background:var(--gold);color:#2a2008;font-weight:900;border-radius:999px;padding:4px 12px;font-size:13px}
@@ -123,6 +123,12 @@
   @keyframes fade{from{opacity:0}}
 
   /* Münzen */
+  .grphead{display:flex;align-items:center;gap:10px;width:100%;margin:18px 0 8px;padding:0 4px;text-align:left}
+  .grphead img{width:32px;height:32px;object-fit:contain;flex:none}
+  .grphead .gn{font-weight:900;font-size:16px}
+  .grphead .gl{font-size:12px;color:var(--muted);font-weight:700}
+  .grphead .gb{flex:1;height:6px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .grphead .gb i{display:block;height:100%;border-radius:99px}
   .stage{position:relative;height:300px;margin-top:4px}
   .stage .coin{position:absolute;width:60px;transform:translateX(-50%);flex:none}
   .coin{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;font-size:12px;font-weight:700}
@@ -176,10 +182,7 @@
       <button id="nextDay" aria-label="Nächster Tag">›</button>
     </div>
 
-    <h2>Gute Gewohnheiten</h2>
-    <div id="goodList"></div>
-    <h2>Schlechte Gewohnheiten</h2>
-    <div id="badList"></div>
+    <div id="groups"></div>
   </section>
 
   <!-- KACHELN -->
@@ -430,7 +433,7 @@ function renderCoins(){
     const P = {licht:[50,0], mind:[20,10], luft:[80,10], kraft:[7,46], wasser:[93,46]}[e.id];
     b.className = 'coin'; b.style.left = P[0] + '%'; b.style.top = P[1] + '%'; b.setAttribute('aria-label', `${e.name}, Level ${st.lv}`);
     b.innerHTML = `<span class="img"><img src="${coinSrc(e.id, st.lv)}" alt=""><span class="lv">${st.lv}</span></span>`;
-    b.onclick = () => openElement(e.id);
+    b.onclick = () => focusNet(e.id);
     $('coins').appendChild(b);
     const was = S.elLevels[e.id];
     if(was && st.lv > was) toast(`${e.name} ist jetzt Level ${st.lv} 🎉`);
@@ -474,10 +477,16 @@ function renderToday(){
   const p = dayPoints(curDay);
   $('dayPts').textContent = (curDay===t ? fmtLong(curDay) + ' · ' : '') + `${p>0?'+':''}${p} Punkte`;
   $('nextDay').disabled = curDay >= t;
-  const g = $('goodList'), b = $('badList'); g.innerHTML = b.innerHTML = '';
-  S.habits.forEach(h => (h.type==='good'?g:b).appendChild(habitRow(h)));
-  if(!g.children.length) g.innerHTML = '<p class="muted small">Noch keine angelegt.</p>';
-  if(!b.children.length) b.innerHTML = '<p class="muted small">Noch keine angelegt.</p>';
+  const G = $('groups'), pts = savePointsEl(); G.innerHTML = '';
+  ELEMENTS.forEach(e => {
+    const hs = S.habits.filter(h => elById(h.el).id === e.id); if(!hs.length) return;
+    const st = elState(e.id, pts), box = document.createElement('div');
+    const head = document.createElement('button'); head.className = 'grphead';
+    head.innerHTML = `<img src="${coinSrc(e.id, st.lv)}" alt=""><span class="gn" style="color:${e.color}">${e.name}</span><span class="gl">Level ${st.lv}</span><span class="gb"><i style="width:${st.pct}%;background:${e.color}"></i></span>`;
+    head.onclick = () => focusNet(e.id);
+    box.appendChild(head); hs.forEach(h => box.appendChild(habitRow(h))); G.appendChild(box);
+  });
+  if(!G.children.length) G.innerHTML = '<p class="muted small">Noch keine Gewohnheiten angelegt.</p>';
   renderHero();
   if(elOpen) renderElement();
 }
@@ -635,7 +644,8 @@ $('importFile').onchange = async e => {
 };
 
 /* ---------- Skill-Netz ---------- */
-let netZoom = .6;
+let netZoom = .6, netFocus = null;
+function focusNet(id){ netFocus = id; netZoom = .8; go('net'); }
 function renderNet(center){
   const C = 480, inner = $('netinner'); if(!inner) return;
   const pts = savePointsEl(), t = today(), pos = (r,deg) => ({x:C + r*Math.cos(deg*Math.PI/180), y:C + r*Math.sin(deg*Math.PI/180)});
@@ -661,7 +671,11 @@ function renderNet(center){
   inner.style.transform = `scale(${netZoom})`;
   $('netsize').style.width = $('netsize').style.height = (960*netZoom) + 'px';
   inner.querySelectorAll('[data-el]').forEach(b => b.onclick = () => openElement(b.dataset.el));
-  if(center){ const w = $('netwrap'); w.scrollLeft = (960*netZoom - w.clientWidth)/2; w.scrollTop = (960*netZoom - w.clientHeight)/2; }
+  if(center){
+    const w = $('netwrap'); let tx = C, ty = C;
+    if(netFocus){ const i = ELEMENTS.findIndex(e => e.id === netFocus), q = pos(310, -90 + 72*i); tx = q.x; ty = q.y; netFocus = null; }
+    w.scrollLeft = tx*netZoom - w.clientWidth/2; w.scrollTop = ty*netZoom - w.clientHeight/2;
+  }
 }
 $('zIn').onclick = () => { netZoom = Math.min(1.4, +(netZoom+.2).toFixed(1)); renderNet(true); };
 $('zOut').onclick = () => { netZoom = Math.max(.4, +(netZoom-.2).toFixed(1)); renderNet(true); };

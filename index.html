@@ -129,6 +129,10 @@
   .grphead .gl{font-size:12px;color:var(--muted);font-weight:700}
   .grphead .gb{flex:1;height:6px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
   .grphead .gb i{display:block;height:100%;border-radius:99px}
+  .cfggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .cfggrid label{margin:0 0 2px;font-size:12px}
+  .cfggrid input{padding:8px 10px}
+  .cfggrid input[disabled]{opacity:.5}
   .stage{position:relative;height:300px;margin-top:4px}
   .stage .coin{position:absolute;width:60px;transform:translateX(-50%);flex:none}
   .coin{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;font-size:12px;font-weight:700}
@@ -237,6 +241,8 @@
     <div class="card" id="editList"></div>
     <div style="height:10px"></div>
     <button class="btn" id="addHabit">+ Neue Gewohnheit</button>
+    <h2>Level-Grenzen</h2>
+    <div id="cfgBox"></div>
     <h2>Daten</h2>
     <div class="card">
       <div class="row">
@@ -299,14 +305,23 @@
 
 <script>
 /* ---------- Konfiguration ---------- */
-const LEVELS = [ // Gesamtlevel = Dino-Stufe (Platzhalter-Schwellen)
-  {min:0,    name:'Wanderer'},
-  {min:20,   name:'Knappe'},
-  {min:60,   name:'Krieger'},
-  {min:120,  name:'Ritter'},
-  {min:200,  name:'Held'},
-  {min:300,  name:'Legende'},
+const LEVELS = [ // Gesamtlevel = Dino-Stufe (Schwellen siehe cfg().total)
+  {name:'Wanderer'}, {name:'Knappe'}, {name:'Krieger'}, {name:'Ritter'}, {name:'Held'}, {name:'Legende'},
 ];
+// Vorschlag für ein Jahr (01.01.–31.12.): 10 Level pro Element. Im Tab „Habits“ änderbar.
+const DEFAULT_CFG = {
+  el:{
+    luft:  [0,45,110,200,310,440,605,825,1045,1265],
+    wasser:[0,35,90,160,245,350,485,660,835,1010],
+    kraft: [0,50,130,230,360,510,705,960,1215,1470],
+    mind:  [0,65,165,295,460,655,900,1230,1560,1885],
+    licht: [0,30,70,125,190,270,380,520,640,740],
+  },
+  total:[0,300,900,1900,3200,4600],
+};
+const cfg = () => (S && S.cfg) || DEFAULT_CFG;
+const elMins = id => (cfg().el && cfg().el[id]) || DEFAULT_CFG.el[id];
+const totMins = () => cfg().total || DEFAULT_CFG.total;
 const ELEMENTS = [
   {id:'luft',   name:'Luft',   color:'#8fd3e8'},
   {id:'wasser', name:'Wasser', color:'#5b9cf0'},
@@ -314,11 +329,10 @@ const ELEMENTS = [
   {id:'mind',   name:'Mind',   color:'#c35ad6'},
   {id:'licht',  name:'Licht',  color:'#f2c14e'},
 ];
-const EL_MIN = [0,10,30,60,100,150,220,300,400]; // Punkte ab Element-Level 1..9 (Platzhalter)
 const elById = id => ELEMENTS.find(e => e.id === id) || ELEMENTS[3];
-const tierOf = lv => lv >= 7 ? 2 : lv >= 4 ? 1 : 0;           // Bronze 1-3, Silber 4-6, Gold 7+
+const tierOf = lv => Math.min(2, Math.floor((lv-1)/2));        // je 2 Level pro Rand: Bronze 1-2, Silber 3-4, Gold 5+ (Platin/Kristall folgen)
 const coinSrc = (id, lv) => `${id}-${['bronze','silber','gold'][tierOf(lv)]}.png`;
-const elLevelFor = p => { let i = 0; EL_MIN.forEach((m,k) => { if(p >= m) i = k; }); return i + 1; };
+const elLevelFor = (id, p) => { let i = 0; elMins(id).forEach((m,k) => { if(p >= m) i = k; }); return i + 1; };
 const KEY = 'dinoQuest.v1';
 const DEFAULT_HABITS = [ // Punkte 1–5 pro Tag, änderbar im Tab „Habits“
   {id:'spazieren',  name:'Spazieren gehen',     emoji:'🚶', type:'good', points:3, el:'luft',   color:'#9bd47a'},
@@ -393,7 +407,7 @@ function savePointsEl(save = S.save){
   return r;
 }
 function savePoints(save = S.save){ return sumVals(savePointsEl(save)); }
-function levelFor(p){ let i = 0; LEVELS.forEach((l,k) => { if(p >= l.min) i = k; }); return i; }
+function levelFor(p){ let i = 0; totMins().forEach((m,k) => { if(p >= m) i = k; }); return i; }
 function streak(h){ // Tage am Stück ohne Rückfall (für schlechte) bzw. erledigt (für gute)
   let d = today(), n = 0;
   const first = [Object.keys(S.log).sort()[0], S.save && S.save.start, today()].filter(Boolean).sort()[0];
@@ -409,7 +423,7 @@ function streak(h){ // Tage am Stück ohne Rückfall (für schlechte) bzw. erled
 /* ---------- Render: Heute ---------- */
 const $ = id => document.getElementById(id);
 function renderHero(){
-  const p = savePoints(), i = levelFor(Math.max(0,p)), L = LEVELS[i], N = LEVELS[i+1];
+  const p = savePoints(), i = levelFor(Math.max(0,p)), L = {min:totMins()[i], name:LEVELS[i].name}, N = LEVELS[i+1] && {min:totMins()[i+1], name:LEVELS[i+1].name};
   $('heroImg').src = `level${i+1}.png`;
   $('heroLvl').textContent = `Level ${i+1}`;
   $('heroTitle').textContent = L.name;
@@ -422,7 +436,7 @@ function renderHero(){
   S.lastLevel = i+1; persist();
 }
 function elState(id, pts = savePointsEl()){
-  const p = pts[id], lv = elLevelFor(p), min = EL_MIN[lv-1], nx = EL_MIN[lv];
+  const p = pts[id], M = elMins(id), lv = elLevelFor(id, p), min = M[lv-1], nx = M[lv];
   return {p, lv, min, nx, pct: nx ? (p-min)/(nx-min)*100 : 100};
 }
 function renderCoins(){
@@ -571,7 +585,7 @@ function renderSave(){
     $('saveCard').innerHTML = '<p class="muted" style="margin:0">Kein aktiver Spielstand. Leg unten einen neuen an!</p>';
   }
   $('levels').innerHTML = LEVELS.map((l,k) =>
-    `<div class="${k===i?'cur':''} ${k>i?'locked':''}"><img src="level${k+1}.png" alt="">${k+1}. ${l.name}<br>${l.min} P.</div>`).join('');
+    `<div class="${k===i?'cur':''} ${k>i?'locked':''}"><img src="level${k+1}.png" alt="">${k+1}. ${l.name}<br>${totMins()[k]} P.</div>`).join('');
   $('hall').innerHTML = S.hall.length ? S.hall.map(s =>
     `<div class="edit"><img src="level${s.level}.png" style="width:44px;height:44px;object-fit:contain">
       <div style="flex:1"><b>${esc(s.name)}</b><div class="small muted">${fmtShort(s.start)} – ${fmtShort(s.end)}</div></div>
@@ -589,7 +603,37 @@ $('newSave').onclick = () => {
 };
 
 /* ---------- Render: Habits ---------- */
+function renderCfg(){
+  const box = $('cfgBox'); box.innerHTML = '';
+  const card = (title, imgSrc, key, vals, labels) => {
+    const c = document.createElement('div'); c.className = 'card'; c.style.marginBottom = '10px';
+    c.innerHTML = `<div class="row">${imgSrc ? `<img src="${imgSrc}" alt="" style="width:34px;height:34px;object-fit:contain">` : ''}<b style="font-size:16px">${title}</b></div>
+      <div class="cfggrid">${vals.map((v,i) => `<div><label for="cfg-${key}-${i}">${labels[i]}</label><input id="cfg-${key}-${i}" data-k="${key}" data-i="${i}" type="number" inputmode="numeric" min="0" value="${v}" ${i===0?'disabled':''}></div>`).join('')}</div>`;
+    box.appendChild(c);
+  };
+  ELEMENTS.forEach(e => card(e.name, coinSrc(e.id, 5), e.id, elMins(e.id), elMins(e.id).map((_,i) => 'Level ' + (i+1))));
+  card('Gesamtlevel (Dino)', null, 'total', totMins(), LEVELS.map((l,i) => `${i+1} ${l.name}`));
+  const row = document.createElement('div');
+  row.innerHTML = `<p class="small muted" style="margin:6px 2px 10px">Punkte, ab denen ein Level erreicht ist. Level 1 beginnt immer bei 0. Die Werte müssen aufsteigen.</p>
+    <button class="btn" id="cfgSave">Level-Grenzen speichern</button><div style="height:8px"></div><button class="btn ghost" id="cfgReset">Auf Vorschlag zurücksetzen</button>`;
+  box.appendChild(row);
+  $('cfgSave').onclick = () => {
+    const next = {el:{}, total:[]};
+    for(const k of [...ELEMENTS.map(e => e.id), 'total']){
+      const arr = [...box.querySelectorAll(`input[data-k="${k}"]`)].map(i => Math.round(+i.value));
+      arr[0] = 0;
+      if(arr.some(v => !isFinite(v) || v < 0) || arr.some((v,i) => i && v <= arr[i-1])){ toast(`Bitte aufsteigende Werte bei „${k==='total' ? 'Gesamtlevel' : elById(k).name}“`); return; }
+      if(k === 'total') next.total = arr; else next.el[k] = arr;
+    }
+    S.cfg = next; persist(); renderAll(); toast('Level-Grenzen gespeichert ✓');
+  };
+  $('cfgReset').onclick = () => {
+    if(!confirm('Alle Level-Grenzen auf den Vorschlag zurücksetzen?')) return;
+    S.cfg = JSON.parse(JSON.stringify(DEFAULT_CFG)); persist(); renderAll(); toast('Zurückgesetzt');
+  };
+}
 function renderHabits(){
+  renderCfg();
   $('editList').innerHTML = '';
   S.habits.forEach(h => {
     const r = document.createElement('button'); r.className = 'edit'; r.style.width='100%'; r.style.textAlign='left';

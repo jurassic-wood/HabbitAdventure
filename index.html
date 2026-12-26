@@ -308,16 +308,16 @@
 const LEVELS = [ // Gesamtlevel = Dino-Stufe (Schwellen siehe cfg().total)
   {name:'Wanderer'}, {name:'Knappe'}, {name:'Krieger'}, {name:'Ritter'}, {name:'Held'}, {name:'Legende'},
 ];
-// Vorschlag für ein Jahr (01.01.–31.12.): 10 Level pro Element. Im Tab „Habits“ änderbar.
+// Vorschlag für ein Jahr (01.01.–31.12.): 10 Level pro Element, Level 8 ≈ 3 Tage pro Woche je Gewohnheit. Im Tab „Habits“ änderbar.
 const DEFAULT_CFG = {
   el:{
-    luft:  [0,45,110,200,310,440,605,825,1045,1265],
-    wasser:[0,35,90,160,245,350,485,660,835,1010],
-    kraft: [0,50,130,230,360,510,705,960,1215,1470],
-    mind:  [0,65,165,295,460,655,900,1230,1560,1885],
-    licht: [0,30,70,125,190,270,380,520,640,740],
+    luft:  [0,30,70,130,205,290,400,550,690,825],
+    wasser:[0,25,60,110,165,240,330,450,565,675],
+    kraft: [0,35,85,155,240,345,475,650,815,975],
+    mind:  [0,35,90,170,260,370,510,700,875,1050],
+    licht: [0,20,50,90,135,195,270,370,465,555],
   },
-  total:[0,300,900,1900,3200,4600],
+  total:[0,200,600,1250,2100,3000],
 };
 const cfg = () => (S && S.cfg) || DEFAULT_CFG;
 const elMins = id => (cfg().el && cfg().el[id]) || DEFAULT_CFG.el[id];
